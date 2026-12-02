@@ -58,6 +58,8 @@ public:
 	/** Constructor */
 	AThrowWeponCharacter();
 
+	
+
 	virtual void Tick(float DeltaTime) override;
 protected:
 
