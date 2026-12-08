@@ -17,6 +17,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Kismet/GameplayStatics.h"
+#include "Blueprint/UserWidget.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -51,6 +52,8 @@ AThrowWeponCharacter::AThrowWeponCharacter()
 	bIsDead = false;
 	Health = MaxHealth;
 }
+
+
 
 // ---------------------------------------------------------
 // インプット初期化・バインド処理
@@ -150,7 +153,7 @@ void AThrowWeponCharacter::Multicast_PlayDamageEffect_Implementation()
 			DamageEffect,
 			GetRootComponent(),
 			NAME_None,
-			FVector::ZeroVector,
+			FVector(0.0f, 0.0f, -50.0f),
 			FRotator::ZeroRotator,
 			EAttachLocation::KeepRelativeOffset,
 			true
@@ -242,6 +245,11 @@ float AThrowWeponCharacter::TakeDamage(float DamageAmount, FDamageEvent const& D
 			LastInstigator = EventInstigator;
 		}
 
+
+		if (HasAuthority())
+		{
+			ClientShowDamageEffect();
+		}
 		Health = FMath::Clamp(Health - ActualDamage, 0.0f, MaxHealth);
 
 		// 生存している場合だけダメージ演出を再生
@@ -605,4 +613,44 @@ void AThrowWeponCharacter::IgnoreThrownItemCollision(AActor* ThrownItem)
 			false
 		);
 	}
+}
+
+void AThrowWeponCharacter::ClientShowDamageEffect_Implementation()
+{
+	if (!DamageEffectWidget && DamageEffectWidgetClass)
+	{
+		APlayerController* PC = Cast<APlayerController>(GetController());
+
+		if (!PC) return;
+
+		DamageEffectWidget = CreateWidget<UUserWidget>(
+			PC,
+			DamageEffectWidgetClass
+		);
+
+		if (DamageEffectWidget)
+		{
+			DamageEffectWidget->AddToViewport();
+			DamageEffectWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
+
+	if (!DamageEffectWidget) return;
+
+	DamageEffectWidget->SetVisibility(ESlateVisibility::Visible);
+
+	GetWorldTimerManager().ClearTimer(DamageEffectTimerHandle);
+
+	GetWorldTimerManager().SetTimer(
+		DamageEffectTimerHandle,
+		[this]()
+		{
+			if (DamageEffectWidget)
+			{
+				DamageEffectWidget->SetVisibility(ESlateVisibility::Hidden);
+			}
+		},
+		0.5f,
+		false
+	);
 }

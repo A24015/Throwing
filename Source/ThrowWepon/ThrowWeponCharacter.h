@@ -5,6 +5,7 @@
 #include "Logging/LogMacros.h"
 #include "Engine/HitResult.h"
 #include "ThrowWeponCharacter.generated.h"
+#include "Blueprint/UserWidget.h"
 
 // 前方宣言
 class USpringArmComponent;
@@ -80,7 +81,18 @@ public:
 	/** Constructor */
 	AThrowWeponCharacter();
 
-	
+	// ダメージエフェクト用ウィジェット
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> DamageEffectWidgetClass;
+
+	// 自分の画面にダメージエフェクトを表示する
+	UFUNCTION(Client, Reliable)
+	void ClientShowDamageEffect();
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> DamageEffectWidget;
+
+	FTimerHandle DamageEffectTimerHandle;
 
 	virtual void Tick(float DeltaTime) override;
 protected:
@@ -151,6 +163,7 @@ public:
 	// 投げた武器との物理衝突を一時的に無効化する（BPから呼び出し可能）
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void IgnoreThrownItemCollision(AActor* ThrownItem);
+	void ClientShowDamageEffect_Implementation();
 public:
 
 	// プレイヤー名をサーバーに送る処理
