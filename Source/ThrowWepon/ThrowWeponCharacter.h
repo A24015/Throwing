@@ -11,6 +11,8 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
+class UNiagaraSystem;
+class USoundBase;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -30,6 +32,26 @@ class AThrowWeponCharacter : public ACharacter
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UCameraComponent> FollowCamera;
+
+	// 被ダメージエフェクト
+	UPROPERTY(EditDefaultsOnly, Category = "Effects")
+	UNiagaraSystem* DamageEffect;
+
+	// 死亡エフェクト
+	UPROPERTY(EditDefaultsOnly, Category = "Effects")
+	UNiagaraSystem* DeathEffect;
+
+	// 被ダメージ音
+	UPROPERTY(EditDefaultsOnly, Category = "Effects")
+	USoundBase* DamageSound;
+
+	// 死亡音
+	UPROPERTY(EditDefaultsOnly, Category = "Effects")
+	USoundBase* DeathSound;
+
+	// 被ダメージ演出を全員に再生
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_PlayDamageEffect();
 
 protected:
 
@@ -90,6 +112,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	virtual void DoJumpEnd();
 
+	void Multicast_PlayDamageEffect_Implementation();
+
 	// --- HPステータス ---
 	//UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
 	//float Health = 100.0f;
@@ -105,6 +129,7 @@ public:
 
 	// Replicationに必要な宣言
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	void Multicast_OnDeath_Implementation();
 	// --- ダメージ処理 ---
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
@@ -120,6 +145,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	bool PerformLineTrace(FHitResult& OutHitResult, float TraceDistance = 1000.0f);
+
+	void ServerSetPlayerName_Implementation(const FString& NewName);
 
 	// 投げた武器との物理衝突を一時的に無効化する（BPから呼び出し可能）
 	UFUNCTION(BlueprintCallable, Category = "Combat")

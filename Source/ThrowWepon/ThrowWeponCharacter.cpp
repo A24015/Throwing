@@ -14,6 +14,9 @@
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ThrowWeponGameInstance.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Kismet/GameplayStatics.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -138,6 +141,34 @@ void AThrowWeponCharacter::DoJumpEnd()
 	StopJumping();
 }
 
+void AThrowWeponCharacter::Multicast_PlayDamageEffect_Implementation()
+{
+	// ダメージエフェクトを再生
+	if (DamageEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAttached(
+			DamageEffect,
+			GetRootComponent(),
+			NAME_None,
+			FVector::ZeroVector,
+			FRotator::ZeroRotator,
+			EAttachLocation::KeepRelativeOffset,
+			true
+		);
+	}
+
+	// ダメージ音を再生
+	if (DamageSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this,
+			DamageSound,
+			GetActorLocation()
+		);
+	}
+}
+
+
 // ---------------------------------------------------------
 // 死亡時のマルチキャスト処理
 // ---------------------------------------------------------
@@ -152,6 +183,26 @@ void AThrowWeponCharacter::Multicast_OnDeath_Implementation()
 	else if (GetCharacterMovement())
 	{
 		GetCharacterMovement()->DisableMovement();
+	}
+
+	if (DeathEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			GetWorld(),
+			DeathEffect,
+			GetActorLocation(),
+			GetActorRotation()
+		);
+	}
+
+	// 死亡音
+	if (DeathSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this,
+			DeathSound,
+			GetActorLocation()
+		);
 	}
 }
 
@@ -192,6 +243,12 @@ float AThrowWeponCharacter::TakeDamage(float DamageAmount, FDamageEvent const& D
 		}
 
 		Health = FMath::Clamp(Health - ActualDamage, 0.0f, MaxHealth);
+
+		// 生存している場合だけダメージ演出を再生
+		if (Health > 0.0f)
+		{
+			Multicast_PlayDamageEffect();
+		}
 
 		// 1. 被弾方向の計算
 		FVector HitDirection = GetActorForwardVector() * -1.0f;
